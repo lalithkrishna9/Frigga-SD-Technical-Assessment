@@ -17,7 +17,12 @@ export function connectToDatabase() {
   }
 
   if (!connectionCache.promise) {
-    connectionCache.promise = mongoose.connect(config.mongoUri).catch((error) => {
+    connectionCache.promise = mongoose.connect(config.mongoUri, {
+      // Fail fast instead of hanging until the platform kills the request.
+      serverSelectionTimeoutMS: 5000,
+      // Do not silently queue queries when there is no connection (important on serverless).
+      bufferCommands: false,
+    }).catch((error) => {
       connectionCache.promise = null;
       throw error;
     });
