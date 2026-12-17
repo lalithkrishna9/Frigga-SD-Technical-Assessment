@@ -22,41 +22,49 @@ To see the full flow, sign in as the Employee in one browser and as the Admin in
 ### Walkthrough
 
 **1. Sign in**
+
 Sign in, or create an account, to create tasks and take part in a group.
 
 ![Sign-in page](docs/01-sign-in.png)
 
 **2. Create a group**
+
 Create a group for each project. Every group gets its own unique invite code.
 
 ![Dashboard showing two groups owned by the Admin account](docs/02-create-groups.png)
 
 **3. Share the invite code**
+
 To let someone join, the group owner shares the group's invite code. It can be copied with one click.
 
 <img src="docs/03-invite-code.png" width="260" alt="Invite code with a copy button">
 
 **4. Join with the code**
+
 A member only sees the groups they created or joined with an invite code. Pasting the code into "Join a team" adds them to the group.
 
 ![Employee dashboard joining a group with an invite code](docs/04-join-group.png)
 
 **5. Pick a task**
+
 Members choose the tasks they want to work on. Each task carries its own points (1 to 3), which set how much it counts towards the team score.
 
 ![Task board with two open tasks worth 2 and 3 points](docs/05-task-board.png)
 
 **6. Submit proof of work**
+
 After claiming a task, the member adds a proof link and a short note about their contribution, then submits it for review.
 
 ![A claimed task with the proof link and note fields](docs/06-submit-proof.png)
 
 **7. Review the work**
+
 A teammate opens the submitted proof and either approves the work or requests changes with a reason.
 
 ![A task waiting for review with Approve work and Request changes buttons](docs/07-review-work.png)
 
 **8. See who contributed**
+
 Once approved, the points are added to the member's score. Everyone's contribution is visible in the team score, and the scores and tasks can be exported as CSV files for further inspection.
 
 <img src="docs/08-team-score.png" width="300" alt="Team score showing the Employee with 3 points and 100% of the total">
