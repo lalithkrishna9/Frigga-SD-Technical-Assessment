@@ -1,159 +1,175 @@
 # Receipts
 
-Receipts helps student project teams make contributions visible. Teammates create and claim tasks, submit proof of their work, and review one another's submissions. Approved work contributes to each member's score.
+**Group work, made visible.** Receipts is a MERN app that tracks who actually did what in a student group project. Teammates create and claim tasks, submit proof, and review each other's work. Only approved work counts towards a member's score.
+
+**Live app:** https://frigga-sd-technical-assessment.vercel.app
+
+## Demo
+
+**Demo video:** _link coming soon_
+
+<!-- Add the three images to a docs/ folder, then remove these comment markers.
+### Screenshots
+![Sign in](docs/login.png)
+![Task board](docs/board.png)
+![Task history](docs/history.png)
+-->
+
+To try it yourself, register two accounts (use a private window for the second), create a group with one and join with the invite code from the other.
 
 ## Features
 
-- Register, log in, restore a cookie-backed session, and log out (this device or everywhere).
-- Change password, and reset a forgotten password by email link.
-- Create groups and invite teammates with a 10-character code. Owners can regenerate the code, rename the group, transfer ownership, remove members, or delete the group; members can leave.
-- Create weighted tasks (with optional description and due date), claim them, release them, edit and delete them (creator or owner only, never once approved).
-- Submit a link or note as proof and request peer review. Owners choose how many distinct teammates must approve (1 to 3) before a task counts; the claimant can never review their own work.
-- Review approved points per member (with task counts and share of the total), a per-task history that includes rejected submissions, and a group activity feed.
-- Filter tasks by status or assignee, jump to "Needs my review", and page through long boards. The board refreshes itself so teammates' changes appear without a reload.
-- Export scores or tasks as CSV for instructors.
+**Tasks and review**
+- Create tasks worth 1 to 3 points, with an optional description and due date
+- Claim, release, edit and delete tasks (approved tasks are frozen)
+- Submit a link or note as proof, then a teammate approves it or requests changes
+- Require 1 to 3 different approvals per task; nobody can review their own work
+
+**Visibility**
+- Points, task count and share of total for each member
+- Per-task history, including rejected submissions, and a group activity feed
+- "Needs my review" badge, filters and pagination
+- CSV export of scores and tasks
+
+**Groups and accounts**
+- Invite teammates with a 10-character code that can be copied or regenerated
+- Owners can rename, transfer or delete a group and remove members
+- Register, log in, change or reset a password, and log out everywhere
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Client | React 18, Vite 6 |
+| API | Node.js, Express 5, Zod |
+| Database | MongoDB, Mongoose 9 |
+| Auth and security | JWT in HTTP-only cookies, bcryptjs, Helmet, express-rate-limit |
+| Testing and CI | Node test runner, Supertest, Vitest, Testing Library, GitHub Actions |
+| Hosting | Vercel (client and API), MongoDB Atlas |
 
 ## Architecture
 
-The app has a React single-page client and an Express 5 JSON API backed by MongoDB. The client calls API routes under `/api`; the API uses Mongoose models for users, groups, and tasks. Authentication uses bcryptjs password hashes and a JWT stored in an HTTP-only cookie. Zod validates request data, and Express middleware handles authentication and errors.
-
-```text
-Browser (React + Vite)
-        | JSON requests and HTTP-only session cookie
-        v
-Express API (/api) ---- Mongoose ---- MongoDB
+```mermaid
+flowchart LR
+    B[Browser<br/>React + Vite] -->|"/api (JSON + session cookie)"| A[Express 5 API]
+    A --> M[(MongoDB)]
 ```
 
-## Screenshots and demo
+On Vercel, `vercel.json` serves the client and the API from one domain: `/api/*` goes to Express and everything else goes to the React app.
 
-Screenshots will be added here when available:
+The main models are **User**, **Group** and **Task**. A task moves through these states:
 
-- `docs/screenshots/sign-in.png` — sign-in and registration
-- `docs/screenshots/group-dashboard.png` — group tasks, scores, and history
-- `docs/screenshots/task-review.png` — proof review
+```mermaid
+stateDiagram-v2
+    [*] --> available
+    available --> claimed: claim
+    claimed --> available: release
+    claimed --> submitted: submit proof
+    submitted --> claimed: changes requested
+    submitted --> approved: enough approvals
+    approved --> [*]
+```
 
-**Demo video:** [Watch the Receipts demo](#demo-video-link-todo) (link to be added).
+Claiming is an atomic database update, so two people cannot claim the same task.
 
-## Requirements
+```text
+client/src/          React app
+server/src/routes/   auth, groups and tasks endpoints
+server/src/models/   Mongoose models
+server/src/middleware/  auth, errors and rate limits
+server/test/         API tests
+```
 
-- Node.js and npm
-- MongoDB running locally, or a MongoDB connection URI
+## Setup and installation
 
-By default, the API connects to `mongodb://127.0.0.1:27017/receipts`.
+You need Node.js 22 and MongoDB (local, or a connection URI).
 
-## Configuration
+```sh
+git clone https://github.com/lalithkrishna9/Frigga-SD-Technical-Assessment.git
+cd Frigga-SD-Technical-Assessment
 
-The API loads environment variables from `server/.env` when present. These settings are supported:
+cd server
+npm install
+cp .env.example .env      # Windows: copy .env.example .env
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `4000` | API server port |
-| `MONGODB_URI` | `mongodb://127.0.0.1:27017/receipts` | MongoDB connection string |
-| `JWT_SECRET` | development-only placeholder | Secret used to sign session tokens. **Required in production** (at least 32 random characters); the API refuses to start without it |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed browser client origin |
-| `NODE_ENV` | `development` | `production` enables secure cookies and strict startup checks (`JWT_SECRET` and `MONGODB_URI` required) |
-| `SMTP_URL` | _(empty)_ | Optional SMTP connection URL (for example `smtp://user:pass@host:587`) used for password-reset emails. Without it, reset links are printed to the server console in development and nothing is sent in production |
-| `MAIL_FROM` | `Receipts <no-reply@receipts.local>` | From address for emails |
-| `TEST_MONGODB_URI` | `mongodb://127.0.0.1:27017/receipts_test` | Database used by `npm --prefix server test`. The name must contain `test` |
-| `VITE_API_URL` | `http://localhost:4000/api` in dev, `/api` in production builds | Client API base URL. When set it is used in every build, which allows hosting the client and API on different origins |
+cd ../client
+npm install
+```
 
-## Install and run locally
+| Variable (`server/.env`) | Purpose |
+| --- | --- |
+| `MONGODB_URI` | Database connection string. Required in production |
+| `JWT_SECRET` | Session signing key. Required in production, 32+ characters |
+| `CLIENT_ORIGIN` | Allowed client origin (default `http://localhost:5173`) |
+| `NODE_ENV` | `production` turns on secure cookies and strict startup checks |
+| `PORT` | API port (default `4000`) |
+| `SMTP_URL`, `MAIL_FROM` | Optional, for password-reset emails. In development, reset links print to the console without them |
 
-1. Start MongoDB and create `server/.env` if you need to override the defaults. For example:
+The client needs no configuration. Set `VITE_API_URL` only if the API is hosted on a different address.
 
-   ```env
-   MONGODB_URI=mongodb://127.0.0.1:27017/receipts
-   JWT_SECRET=replace-with-a-private-development-secret
-   ```
+## Run the application
 
-2. Install each package's dependencies from the repository root:
+Start MongoDB, then use two terminals, both from the project folder:
 
-   ```sh
-   npm --prefix server install
-   npm --prefix client install
-   ```
+```sh
+# Terminal 1: API on http://localhost:4000
+cd server
+npm start
 
-3. Start the API in one terminal:
+# Terminal 2: client on http://localhost:5173
+cd client
+npm run dev
+```
 
-   ```sh
-   npm --prefix server start
-   ```
+## Tests
 
-4. Start the Vite client in another terminal:
+```sh
+cd server && npm test                      # API tests (needs MongoDB)
+cd client && npm test && npm run build     # client tests and production build
+```
 
-   ```sh
-   npm --prefix client run dev
-   ```
+API tests use a separate `receipts_test` database and refuse to run against a database without `test` in its name, because they clear data. GitHub Actions runs the tests and build on each push and pull request.
 
-5. Open the URL printed by Vite, normally `http://localhost:5173`.
+## AI development experience: building with Code0
 
-For API development with automatic restarts, use `npm --prefix server run dev` instead of the API start command.
+What I liked most about Code0 was its **think → plan → approve → act** loop. It worked out a plan, I approved it, and only then did it make changes. That gave me much more control over my project than working with a normal AI assistant.
+
+### Tasks where I used Code0
+
+**1. Planning**
+I used Code0 to break the app into scoped stages (auth and groups, tasks and review, fixes and docs, deployment). I reviewed each plan before any code was written. The work items are saved in [`.code0/tasks/`](.code0/tasks).
+
+**2. Debugging and root-cause analysis**
+I used Code0 to find bugs and trace their exact causes, so that fixes targeted the problem and not just the symptom.
+
+**3. Regression checking**
+After changes, I used Code0 to check that nothing else had broken, using approved commands such as the server tests and client build.
+
+**4. From localhost to live**
+Code0 helped turn a laptop-only app into a deployable one: reusing the MongoDB connection for serverless functions, pointing the production client at `/api`, setting Express to trust Vercel's proxy, and adding a test for it.
+
+### Checking the output
+
+AI output still needs checking. I ran npm commands myself when Code0's sandbox hit "Access is denied", and testing in the browser caught a blank page even though the build had passed.
 
 ## API overview
 
-All routes are prefixed with `/api`.
+All routes start with `/api`.
 
-| Method | Route | Description |
-| --- | --- | --- |
-| `GET` | `/health`, `/health/ready` | Liveness (no database) and readiness (database connected) |
-| `POST` | `/auth/register` | Create an account and session |
-| `POST` | `/auth/login` | Start a session (failed attempts are rate limited per account) |
-| `GET` | `/auth/me` | Restore the current session's user |
-| `POST` | `/auth/logout` | Clear the session cookie |
-| `POST` | `/auth/logout-all` | Revoke every session on every device |
-| `POST` | `/auth/password` | Change password (signs out other sessions) |
-| `POST` | `/auth/forgot-password` | Email a one-hour reset link (same response whether or not the account exists) |
-| `POST` | `/auth/reset-password` | Choose a new password with a reset token |
-| `GET` | `/groups` | List the signed-in user's groups |
-| `POST` | `/groups` | Create a group |
-| `POST` | `/groups/join` | Join a group with an invite code (failed attempts are rate limited) |
-| `PATCH` | `/groups/:groupId` | Owner: rename, set `approvalsRequired`, or transfer ownership (`ownerId`) |
-| `DELETE` | `/groups/:groupId` | Owner: delete the group and its tasks |
-| `POST` | `/groups/:groupId/invite/regenerate` | Owner: replace the invite code |
-| `POST` | `/groups/:groupId/leave` | Leave a group (your unfinished tasks return to the board) |
-| `DELETE` | `/groups/:groupId/members/:userId` | Owner: remove a member |
-| `GET` | `/groups/:groupId/activity` | Recent activity across all tasks |
-| `GET` | `/groups/:groupId/export.csv?view=scores\|tasks` | CSV export |
-| `GET` | `/groups/:groupId/tasks` | List tasks with `status`, `assignee` (`me`, `none`, or a user id), `awaitingMyReview`, `page`, `limit`; also returns scores, status counts, and your review queue size |
-| `POST` | `/groups/:groupId/tasks` | Create a task (`title`, `weight`, optional `description`, `dueDate`) |
-| `PATCH` | `/groups/:groupId/tasks/:taskId` | Edit a task (creator or owner, not once approved) |
-| `DELETE` | `/groups/:groupId/tasks/:taskId` | Delete a task (creator or owner, not once approved) |
-| `POST` | `/groups/:groupId/tasks/:taskId/claim` | Claim an available task |
-| `POST` | `/groups/:groupId/tasks/:taskId/unclaim` | Release a claimed task (claimant or owner) |
-| `POST` | `/groups/:groupId/tasks/:taskId/proof` | Submit proof for a claimed task |
-| `POST` | `/groups/:groupId/tasks/:taskId/review` | Approve or request changes to submitted work |
-
-Send JSON request bodies for create, join, proof, and review actions. The browser sends the `token` HTTP-only cookie for authenticated requests.
-
-## Development with Code0
-
-This project is maintained in Code0. Use the repository's work item and approved plan for scoped changes, make changes on the assigned branch, and record task progress and evidence as you complete each step. Keep README-only documentation work in this file; update implementation files only when a work item calls for code changes.
-
-## Tests and build
-
-Run the API tests, client tests, and client build from the repository root:
-
-```sh
-npm --prefix server test
-npm --prefix client test
-npm --prefix client run build
-```
-
-The API tests need a running MongoDB. They use a separate database (`receipts_test` by default, or `TEST_MONGODB_URI`) and refuse to run if its name does not contain `test`, because they empty the users, groups, and tasks collections. A GitHub Actions workflow (`.github/workflows/ci.yml`) runs all three commands on every push and pull request.
-
-## Security notes
-
-- In production the API will not start without a strong `JWT_SECRET` and an explicit `MONGODB_URI`.
-- Sessions are HS256 JWTs in an HTTP-only cookie. They are refreshed daily while in use, and are revoked by changing the password, resetting it, or "Log out everywhere".
-- Rate limits are stored in MongoDB, so they hold across serverless instances. Login failures are limited per account and IP; failed invite-code guesses are limited per IP.
-- Responses carry standard security headers (via `helmet`). Passwords are limited to 72 bytes because bcrypt ignores anything longer.
+| Area | Routes |
+| --- | --- |
+| Health | `GET /health`, `GET /health/ready` |
+| Auth | `POST /auth/register`, `/login`, `/logout`, `/logout-all`, `/password`, `/forgot-password`, `/reset-password`; `GET /auth/me` |
+| Groups | `GET, POST /groups`; `POST /groups/join`; `PATCH, DELETE /groups/:groupId` |
+| Membership | `POST /groups/:groupId/invite/regenerate`, `/leave`; `DELETE /groups/:groupId/members/:userId` |
+| Reports | `GET /groups/:groupId/activity`, `/export.csv?view=scores` or `tasks` |
+| Tasks | `GET, POST /groups/:groupId/tasks`; `PATCH, DELETE .../tasks/:taskId` |
+| Task actions | `POST .../tasks/:taskId/claim`, `/unclaim`, `/proof`, `/review` |
 
 ## Known limitations
 
-- Email verification is not implemented, so registration still reveals whether an email is already registered (the login and reset flows do not).
-- Notifications are in-app only (a "Needs my review" badge); there are no email or push notifications.
-- Updates arrive by polling every 20 seconds and when the tab regains focus, not over websockets, and the UI is not optimistic.
-- Scores show totals and share per member, not points over time.
-- Browser-level end-to-end tests are not included; the client has unit and component tests with a mocked API.
-- Production deployment and database operations are not documented in detail.
-- The screenshot files and demo video link above are placeholders until assets are supplied.
+- No email verification, so registration reveals whether an email is already in use
+- Notifications are in-app only
+- Updates arrive by polling (every 20 seconds and on tab focus), not websockets
+- Scores show totals and shares, not points over time
+- No browser-level end-to-end tests
