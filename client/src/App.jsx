@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { call, json, setUnauthorizedHandler } from './api.js';
+import CopyCode from './CopyCode.jsx';
 import GroupTasks from './GroupTasks.jsx';
 import { parseResetToken, pluralize } from './utils.js';
 
@@ -160,7 +161,7 @@ export default function App() {
 
   return <main className="shell">
     <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">r</span> receipts</a><span className="tagline">Group work, made visible.</span></header>
-    {sessionLoading ? <section className="auth-layout"><div className="card auth-card" role="status">Restoring your session…</div></section> : !user ? <section className="auth-layout">
+    {sessionLoading ? <section className="auth-layout"><div className="card auth-card" role="status">Restoring your session…</div></section> : !user ? <section className="auth-layout view-enter">
       <div className="intro"><p className="eyebrow">MAKE EVERY EFFORT COUNT</p><h1>Good work deserves<br /><em>a clear record.</em></h1><p>Bring your project team together and keep everyone’s contribution in view.</p><div className="orbit"><span>plan</span><i>✳</i><span>build</span><span>share</span></div></div>
       <form className="card auth-card" onSubmit={submitAuth} key={mode}>
         <div className="card-top"><span className="step">01 / ACCOUNT</span><span className="spark">✳</span></div>
@@ -175,12 +176,12 @@ export default function App() {
         <p className="switch">{mode === 'login' ? 'New to Receipts?' : mode === 'register' ? 'Already have an account?' : 'Remembered it?'} <button type="button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
         <p className="privacy">Your account is private to your team.</p>
       </form>
-    </section> : <section className="workspace">
+    </section> : <section className="workspace view-enter">
       <div className="welcome"><div><p className="eyebrow">YOUR PROJECT SPACE</p><h1>Hello, {user.name.split(' ')[0]}<em>.</em></h1><p className="muted">A good team knows what everyone brings.</p></div>
         <div className="row-actions"><button className="quiet" aria-expanded={showAccount} onClick={() => setShowAccount((v) => !v)}>Account</button><button className="quiet" disabled={busy} onClick={logout}>Log out ↗</button></div></div>
       {showAccount && <AccountPanel onNotice={setNotice} onError={setError} onLoggedOutEverywhere={() => { resetSession(); setMode('login'); setNotice('You were signed out everywhere.'); }} />}
       <div className="dashboard-grid"><section className="card group-list"><div className="card-top"><span className="step">YOUR GROUPS</span><span className="spark">✳</span></div><h2>Work in progress</h2>
-        {groupsLoading && groups.length === 0 ? <div className="empty" role="status">Loading your groups…</div> : groupLoadingError ? <div className="error" role="alert">{groupLoadingError} <button className="inline-button" onClick={refreshGroups}>Try again</button></div> : groups.length ? <div className="groups">{groups.map((group) => <button className={`group group-select ${selectedGroupId === group._id ? 'selected' : ''}`} key={group._id} onClick={() => { setSelectedGroupId(group._id); setError(''); }} aria-pressed={selectedGroupId === group._id}><span className="group-icon">✳</span><span className="group-info"><strong>{group.name}</strong><small>{pluralize(group.members.length, 'member')} · Invite {group.inviteCode}{String(group.createdBy) === user.id ? ' · You own this' : ''}</small></span><span className="group-arrow">↗</span></button>)}</div> : <div className="empty"><span>✳</span><p>No groups yet. Create one or join with a teammate’s invite.</p></div>}</section>
+        {groupsLoading && groups.length === 0 ? <div className="empty" role="status">Loading your groups…</div> : groupLoadingError ? <div className="error" role="alert">{groupLoadingError} <button className="inline-button" onClick={refreshGroups}>Try again</button></div> : groups.length ? <div className="groups">{groups.map((group, i) => <div className={`group group-card ${selectedGroupId === group._id ? 'selected' : ''}`} key={group._id} style={{ '--i': i }}><button type="button" className="group-select" onClick={() => { setSelectedGroupId(group._id); setError(''); }} aria-pressed={selectedGroupId === group._id}><span className="group-icon">✳</span><span className="group-info"><strong>{group.name}</strong><small>{pluralize(group.members.length, 'member')} · Invite {group.inviteCode}{String(group.createdBy) === user.id ? ' · You own this' : ''}</small></span></button><CopyCode code={group.inviteCode} /><span className="group-arrow" aria-hidden="true">↗</span></div>)}</div> : <div className="empty"><span>✳</span><p>No groups yet. Create one or join with a teammate’s invite.</p></div>}</section>
         <aside className="side-forms"><form className="card mini-card" onSubmit={createGroup}><span className="step">START A TEAM</span><h2>Create a group</h2><p className="muted">Give your project a home base.</p><label>Group name<input name="name" required maxLength="100" placeholder="e.g. Biology Lab Team" /></label><button className="primary" disabled={busy}>{busy ? 'Please wait…' : 'Create group'} <span>↗</span></button></form><form className="card mini-card join-card" onSubmit={joinGroup}><span className="step">JOIN A TEAM</span><h2>Have an invite?</h2><p className="muted">Enter the code from a teammate.</p><label>Invite code<input name="inviteCode" required minLength="8" maxLength="12" pattern="[A-Za-z0-9]{8,12}" placeholder="K7M2QX9PDA" /></label><button className="secondary" disabled={busy}>{busy ? 'Please wait…' : 'Join group'} <span>↗</span></button></form></aside></div>
       {notice && <p className="notice" role="status">{notice}</p>}
       {error && <p className="error" role="alert">{error}</p>}

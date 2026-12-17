@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { API, call, json } from './api.js';
+import CopyCode from './CopyCode.jsx';
 import {
   actionLabel, buildTaskQuery, formatDue, idOf, isOverdue, pluralize, statusLabel, taskCreatorId, toDateInput,
 } from './utils.js';
@@ -152,7 +153,6 @@ export default function GroupTasks({ group, user, onError, onGroupChanged, onLef
   const [page, setPage] = useState(1);
   const [showSettings, setShowSettings] = useState(false);
   const [activity, setActivity] = useState(null);
-  const [copied, setCopied] = useState(false);
   const requestId = useRef(0);
   const activityOpen = useRef(false);
 
@@ -234,10 +234,6 @@ export default function GroupTasks({ group, user, onError, onGroupChanged, onLef
     await loadActivity();
   }
 
-  async function copyInvite() {
-    try { await navigator.clipboard.writeText(group.inviteCode); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { onError('Could not copy. Select the code and copy it manually.'); }
-  }
-
   const tasks = data?.tasks || [];
   const groupInfo = data?.group || { ownerId: String(group.createdBy), approvalsRequired: group.approvalsRequired ?? 1 };
   const filtered = Boolean(filters.status || filters.assignee || filters.awaitingMyReview);
@@ -245,7 +241,7 @@ export default function GroupTasks({ group, user, onError, onGroupChanged, onLef
 
   return <div className="task-workspace">
     <div className="task-heading"><div><p className="step">GROUP TASKS</p><h2>{group.name}</h2><p className="muted">Claim a task, show your work, and get {pluralize(groupInfo.approvalsRequired, 'teammate')}’s review.</p></div>
-      <div className="heading-actions"><span className="invite-pill">INVITE <strong>{group.inviteCode}</strong><button type="button" className="link-btn" onClick={copyInvite}>{copied ? 'Copied' : 'Copy'}</button></span>
+      <div className="heading-actions"><span className="invite-pill">INVITE <strong>{group.inviteCode}</strong><CopyCode code={group.inviteCode} /></span>
         <button type="button" className="quiet" aria-expanded={showSettings} onClick={() => setShowSettings((v) => !v)}>{showSettings ? 'Hide settings' : 'Group settings'}</button></div></div>
     {showSettings && data && <section className="card settings-card"><SettingsPanel group={group} groupInfo={groupInfo} members={data.scores} user={user} run={run} busy={busy} onGroupChanged={onGroupChanged} onLeft={onLeft} /></section>}
     <div className="task-layout">
