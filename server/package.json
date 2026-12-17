@@ -1,5 +1,5 @@
 {
-  "name": "receipts-api",
+  "name": "taskmaster-api",
   "version": "1.0.0",
   "private": true,
   "type": "module",

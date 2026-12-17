@@ -29,7 +29,7 @@ Verified with: 26 API tests against a real MongoDB, 11 client tests (unit + comp
 7. Board polls every 20s and on tab focus; "Needs my review" badge and filter.
 
 ## Tests and hygiene
-- Tests use a dedicated DB (`receipts_test`) and refuse to run if the name lacks "test".
+- Tests use a dedicated DB (`taskmaster_test`) and refuse to run if the name lacks "test".
 - New tests cover every item above and every new feature, including concurrent approvals.
 - Client: vitest + Testing Library tests (session expiry, no-flash refresh, settings).
 - GitHub Actions CI (server tests with Mongo service, client tests, client build).

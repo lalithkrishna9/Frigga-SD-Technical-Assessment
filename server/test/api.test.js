@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 
 // Tests always run against a dedicated database, never the development one.
 process.env.NODE_ENV = 'test';
-process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/receipts_test';
+process.env.MONGODB_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/taskmaster_test';
 if (!/test/i.test(new URL(process.env.MONGODB_URI).pathname)) {
   throw new Error('Refusing to run tests: the database name must contain "test" (set TEST_MONGODB_URI).');
 }
@@ -51,9 +51,9 @@ async function makeTaskFixture() {
     const response = await agent.post('/api/auth/register').send({ name, email, password });
     assert.equal(response.status, 201);
   };
-  await createUser(owner, 'Task Owner', `owner-${suffix}@receipts-test.local`);
-  await createUser(member, 'Task Member', `member-${suffix}@receipts-test.local`);
-  await createUser(outsider, 'Task Outsider', `outsider-${suffix}@receipts-test.local`);
+  await createUser(owner, 'Task Owner', `owner-${suffix}@taskmaster-test.local`);
+  await createUser(member, 'Task Member', `member-${suffix}@taskmaster-test.local`);
+  await createUser(outsider, 'Task Outsider', `outsider-${suffix}@taskmaster-test.local`);
   const created = await owner.post('/api/groups').send({ name: `API test task group ${suffix}` });
   assert.equal(created.status, 201);
   const joined = await member.post('/api/groups/join').send({ inviteCode: created.body.group.inviteCode });
@@ -64,15 +64,15 @@ async function makeTaskFixture() {
 test('validates registration input and creates a cookie-backed session', async () => {
   const invalid = await request(app).post('/api/auth/register').send({ name: '', email: 'bad', password: 'short' });
   assert.equal(invalid.status, 400);
-  const response = await agent.post('/api/auth/register').send({ name: 'Test Student', email: 'one@receipts-test.local', password: 'long-password' });
+  const response = await agent.post('/api/auth/register').send({ name: 'Test Student', email: 'one@taskmaster-test.local', password: 'long-password' });
   assert.equal(response.status, 201);
-  assert.equal(response.body.user.email, 'one@receipts-test.local');
+  assert.equal(response.body.user.email, 'one@taskmaster-test.local');
   assert.match(response.headers['set-cookie'][0], /HttpOnly/i);
   assert.equal(Object.hasOwn(response.body.user, 'passwordHash'), false);
 });
 
 test('logs in and logs out with a session cookie', async () => {
-  const login = await agent.post('/api/auth/login').send({ email: 'one@receipts-test.local', password: 'long-password' });
+  const login = await agent.post('/api/auth/login').send({ email: 'one@taskmaster-test.local', password: 'long-password' });
   assert.equal(login.status, 200);
   const logout = await agent.post('/api/auth/logout');
   assert.equal(logout.status, 200);
@@ -83,10 +83,10 @@ test('restores the current user from a valid session and rejects missing session
   const unauthenticated = await request(app).get('/api/auth/me');
   assert.equal(unauthenticated.status, 401);
   const session = request.agent(app);
-  await session.post('/api/auth/login').send({ email: 'one@receipts-test.local', password: 'long-password' });
+  await session.post('/api/auth/login').send({ email: 'one@taskmaster-test.local', password: 'long-password' });
   const response = await session.get('/api/auth/me');
   assert.equal(response.status, 200);
-  assert.deepEqual(response.body.user, { id: response.body.user.id, name: 'Test Student', email: 'one@receipts-test.local' });
+  assert.deepEqual(response.body.user, { id: response.body.user.id, name: 'Test Student', email: 'one@taskmaster-test.local' });
   assert.equal(Object.hasOwn(response.body.user, 'passwordHash'), false);
 });
 
@@ -94,13 +94,13 @@ test('requires authentication to create and join groups', async () => {
   const unauthenticated = await request(app).post('/api/groups').send({ name: 'API test group' });
   assert.equal(unauthenticated.status, 401);
   const owner = request.agent(app);
-  await owner.post('/api/auth/login').send({ email: 'one@receipts-test.local', password: 'long-password' });
+  await owner.post('/api/auth/login').send({ email: 'one@taskmaster-test.local', password: 'long-password' });
   const created = await owner.post('/api/groups').send({ name: 'API test group' });
   assert.equal(created.status, 201);
   assert.match(created.body.group.inviteCode, /^[A-HJKMNP-Z2-9]{10}$/);
 
   const joiner = request.agent(app);
-  await joiner.post('/api/auth/register').send({ name: 'Second Student', email: 'two@receipts-test.local', password: 'long-password' });
+  await joiner.post('/api/auth/register').send({ name: 'Second Student', email: 'two@taskmaster-test.local', password: 'long-password' });
   const joined = await joiner.post('/api/groups/join').send({ inviteCode: created.body.group.inviteCode.toLowerCase() });
   assert.equal(joined.status, 200);
   assert.equal(joined.body.group.members.length, 2);
@@ -205,12 +205,12 @@ test('malformed and oversized JSON return 400 and 413, not 500', async () => {
 });
 
 test('passwords are limited by bytes, not characters', async () => {
-  const tooManyBytes = await request(app).post('/api/auth/register').send({ name: 'Euro', email: 'euro@receipts-test.local', password: '€'.repeat(25) });
+  const tooManyBytes = await request(app).post('/api/auth/register').send({ name: 'Euro', email: 'euro@taskmaster-test.local', password: '€'.repeat(25) });
   assert.equal(tooManyBytes.status, 400);
 });
 
 test('forged, wrongly-signed and expired tokens are rejected', async () => {
-  const user = await User.findOne({ email: 'one@receipts-test.local' });
+  const user = await User.findOne({ email: 'one@taskmaster-test.local' });
   const forged = jwt.sign({ sub: user.id, v: 0 }, 'wrong-secret');
   const expired = jwt.sign({ sub: user.id, v: 0 }, config.jwtSecret, { expiresIn: -10 });
   const noneAlg = `${Buffer.from('{"alg":"none","typ":"JWT"}').toString('base64url')}.${Buffer.from(JSON.stringify({ sub: user.id, v: 0 })).toString('base64url')}.`;
@@ -224,14 +224,14 @@ test('forged, wrongly-signed and expired tokens are rejected', async () => {
 
 test('a deleted user cannot keep using an old token', async () => {
   const doomed = request.agent(app);
-  const reg = await doomed.post('/api/auth/register').send({ name: 'Doomed', email: 'doomed@receipts-test.local', password: 'long-password' });
+  const reg = await doomed.post('/api/auth/register').send({ name: 'Doomed', email: 'doomed@taskmaster-test.local', password: 'long-password' });
   assert.equal(reg.status, 201);
-  await User.deleteOne({ email: 'doomed@receipts-test.local' });
+  await User.deleteOne({ email: 'doomed@taskmaster-test.local' });
   assert.equal((await doomed.get('/api/groups')).status, 401);
 });
 
 test('changing the password revokes other sessions; logout-all revokes everything', async () => {
-  const email = 'rotate@receipts-test.local';
+  const email = 'rotate@taskmaster-test.local';
   const a = request.agent(app);
   const b = request.agent(app);
   await a.post('/api/auth/register').send({ name: 'Rotate', email, password: 'long-password' });
@@ -250,10 +250,10 @@ test('changing the password revokes other sessions; logout-all revokes everythin
 });
 
 test('password reset: generic response, single-use token, old sessions revoked', async () => {
-  const email = 'forgot@receipts-test.local';
+  const email = 'forgot@taskmaster-test.local';
   const session = request.agent(app);
   await session.post('/api/auth/register').send({ name: 'Forgot', email, password: 'long-password' });
-  const unknown = await request(app).post('/api/auth/forgot-password').send({ email: 'nobody@receipts-test.local' });
+  const unknown = await request(app).post('/api/auth/forgot-password').send({ email: 'nobody@taskmaster-test.local' });
   const known = await request(app).post('/api/auth/forgot-password').send({ email });
   assert.equal(unknown.status, 200);
   assert.deepEqual(unknown.body, known.body);
@@ -268,7 +268,7 @@ test('password reset: generic response, single-use token, old sessions revoked',
 });
 
 test('repeated failed logins for one account are throttled', async () => {
-  const email = 'throttle@receipts-test.local';
+  const email = 'throttle@taskmaster-test.local';
   await request(app).post('/api/auth/register').send({ name: 'Throttle', email, password: 'long-password' });
   let last;
   for (let i = 0; i < 11; i += 1) last = await request(app).post('/api/auth/login').send({ email, password: 'wrong-password' });
@@ -278,7 +278,7 @@ test('repeated failed logins for one account are throttled', async () => {
 
 test('invite codes cannot be brute-forced: failed joins are rate limited', async () => {
   const guesser = request.agent(app);
-  await guesser.post('/api/auth/register').send({ name: 'Guesser', email: 'guesser@receipts-test.local', password: 'long-password' });
+  await guesser.post('/api/auth/register').send({ name: 'Guesser', email: 'guesser@taskmaster-test.local', password: 'long-password' });
   let last;
   for (let i = 0; i < 11; i += 1) last = await guesser.post('/api/groups/join').send({ inviteCode: 'ZZZZZZZZZZ' });
   assert.equal(last.status, 429);
@@ -431,7 +431,7 @@ test('activity feed and CSV export work and neutralise spreadsheet formulas', as
   const scoresCsv = await owner.get(`/api/groups/${groupId}/export.csv`);
   assert.match(scoresCsv.text, /^Member,Approved points,Approved tasks,Share of points \(%\)/);
   const outsider = request.agent(app);
-  await outsider.post('/api/auth/register').send({ name: 'Nosy', email: 'nosy@receipts-test.local', password: 'long-password' });
+  await outsider.post('/api/auth/register').send({ name: 'Nosy', email: 'nosy@taskmaster-test.local', password: 'long-password' });
   assert.equal((await outsider.get(`/api/groups/${groupId}/export.csv`)).status, 403);
   assert.equal((await owner.get('/api/groups/not-an-id/tasks')).status, 404);
 });

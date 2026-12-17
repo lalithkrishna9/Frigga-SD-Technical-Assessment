@@ -13,7 +13,7 @@ jobs:
         ports:
           - 27017:27017
     env:
-      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/receipts_test
+      TEST_MONGODB_URI: mongodb://127.0.0.1:27017/taskmaster_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -85,7 +85,7 @@ router.post('/forgot-password', forgotLimiter, async (req, res) => {
     try {
       await sendMail({
         to: user.email,
-        subject: 'Reset your Receipts password',
+        subject: 'Reset your TaskMaster password',
         text: `Use this link within one hour to choose a new password:\n\n${config.clientOrigin}/#reset=${token}\n\nIf you did not ask for this, you can ignore this email.`,
       });
     } catch (error) {

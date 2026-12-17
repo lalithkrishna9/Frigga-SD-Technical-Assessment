@@ -7,7 +7,7 @@ if (!process.env.VERCEL) {
   // is still starting up or briefly unreachable; /api/health/ready reports DB state,
   // and every /api route reconnects lazily on its own. Don't let a slow or down
   // database keep the whole process from listening.
-  app.listen(config.port, () => console.log(`Receipts API listening on port ${config.port}`));
+  app.listen(config.port, () => console.log(`TaskMaster API listening on port ${config.port}`));
   connectToDatabase().catch((error) => {
     console.error('Could not connect to MongoDB yet, will keep retrying on incoming requests:', error.message);
   });

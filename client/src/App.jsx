@@ -160,7 +160,7 @@ export default function App() {
   const copy = AUTH_COPY[mode];
 
   return <main className="shell">
-    <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">r</span> receipts</a><span className="tagline">Group work, made visible.</span></header>
+    <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">t</span> taskmaster</a><span className="tagline">Group work, made visible.</span></header>
     {sessionLoading ? <section className="auth-layout"><div className="card auth-card" role="status">Restoring your session…</div></section> : !user ? <section className="auth-layout view-enter">
       <div className="intro"><p className="eyebrow">MAKE EVERY EFFORT COUNT</p><h1>Good work deserves<br /><em>a clear record.</em></h1><p>Bring your project team together and keep everyone’s contribution in view.</p><div className="orbit"><span>plan</span><i>✳</i><span>build</span><span>share</span></div></div>
       <form className="card auth-card" onSubmit={submitAuth} key={mode}>
@@ -173,7 +173,7 @@ export default function App() {
         {notice && <p className="notice" role="status">{notice}</p>}
         <button className="primary" disabled={busy}>{busy ? 'Please wait…' : copy.cta} <span>↗</span></button>
         {mode === 'login' && <p className="switch"><button type="button" onClick={() => switchMode('forgot')}>Forgot your password?</button></p>}
-        <p className="switch">{mode === 'login' ? 'New to Receipts?' : mode === 'register' ? 'Already have an account?' : 'Remembered it?'} <button type="button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
+        <p className="switch">{mode === 'login' ? 'New to TaskMaster?' : mode === 'register' ? 'Already have an account?' : 'Remembered it?'} <button type="button" onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}>{mode === 'login' ? 'Create an account' : 'Log in'}</button></p>
         <p className="privacy">Your account is private to your team.</p>
       </form>
     </section> : <section className="workspace view-enter">
@@ -187,6 +187,6 @@ export default function App() {
       {error && <p className="error" role="alert">{error}</p>}
       {selectedGroup ? <GroupTasks key={selectedGroup._id} group={selectedGroup} user={user} onError={setError} onGroupChanged={refreshGroups} onLeft={refreshGroups} /> : !groupsLoading && groups.length > 0 ? <p className="muted group-hint">Choose a group to see its work.</p> : null}
     </section>}
-    <footer><span>RECEIPTS © 2026</span><span>GOOD WORK, MADE VISIBLE.</span></footer>
+    <footer><span>TASKMASTER © 2026</span><span>GOOD WORK, MADE VISIBLE.</span></footer>
   </main>;
 }

@@ -18,12 +18,12 @@ if (nodeEnv === 'production') {
 
 export const config = {
   port: Number(process.env.PORT) || 4000,
-  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/receipts',
+  mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/taskmaster',
   jwtSecret,
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   nodeEnv,
   smtpUrl: process.env.SMTP_URL || '',
-  mailFrom: process.env.MAIL_FROM || 'Receipts <no-reply@receipts.local>',
+  mailFrom: process.env.MAIL_FROM || 'TaskMaster <no-reply@taskmaster.local>',
 };
 
 export const cookieOptions = {
