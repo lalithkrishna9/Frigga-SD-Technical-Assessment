@@ -1,6 +1,6 @@
 # TaskMaster
 
-**Group work, made visible.** TaskMaster is a MERN app that tracks who actually did what in a student group project. Teammates create and claim tasks, submit proof, and review each other's work. Only approved work counts towards a member's score.
+**Group work, made visible.** TaskMaster is a MERN app that tracks who actually did what in a group project. Teammates create and claim tasks, submit proof, and review each other's work. Only approved work counts towards a member's score.
 
 **Live app:** https://frigga-sd-technical-assessment.vercel.app
 
@@ -15,7 +15,7 @@
 ![Task history](docs/history.png)
 -->
 
-To try it yourself, register two accounts (use a private window for the second), create a group with one and join with the invite code from the other.
+To try it yourself, register two accounts , create a group with one and join with the invite code from the other.
 
 ## Features
 
