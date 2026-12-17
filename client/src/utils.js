@@ -29,7 +29,9 @@ export const toDateInput = (dueDate) => (dueDate ? new Date(dueDate).toISOString
 
 export function isOverdue(dueDate, status, now = new Date()) {
   if (!dueDate || status === 'approved') return false;
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  // Due dates are UTC-midnight calendar dates, so "today" must also be read in UTC —
+  // otherwise users behind UTC (the Americas) see tasks flip overdue up to a day early.
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   return new Date(dueDate).getTime() < today;
 }
 
