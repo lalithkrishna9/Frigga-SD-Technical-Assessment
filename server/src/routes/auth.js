@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import User from '../models/User.js';
 import { config, cookieOptions } from '../config.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 const credentials = z.object({
@@ -37,6 +38,12 @@ router.post('/login', async (req, res) => {
 router.post('/logout', (req, res) => {
   res.clearCookie('token', cookieOptions);
   return res.json({ message: 'Logged out' });
+});
+
+router.get('/me', requireAuth, async (req, res) => {
+  const user = await User.findById(req.userId).select('name email');
+  if (!user) return res.status(401).json({ error: 'Invalid or expired session' });
+  return res.json({ user: { id: user.id, name: user.name, email: user.email } });
 });
 
 export default router;

@@ -50,7 +50,7 @@ router.post('/', async (req, res) => {
 
 router.post('/join', async (req, res) => {
   const { inviteCode } = joinGroup.parse(req.body);
-  const group = await Group.findOneAndUpdate({ inviteCode }, { $addToSet: { members: req.userId } }, { new: true });
+  const group = await Group.findOneAndUpdate({ inviteCode }, { $addToSet: { members: req.userId } }, { returnDocument: 'after' });
   if (!group) return res.status(404).json({ error: 'Invite code not found' });
   return res.json({ group });
 });
@@ -67,7 +67,7 @@ router.use('/:groupId/tasks', async (req, res, next) => {
 
 router.get('/:groupId/tasks', async (req, res) => {
   const [tasks, totals, members] = await Promise.all([
-    Task.find({ group: req.group._id }).populate('claimedBy', 'name').populate('reviewer', 'name').sort({ createdAt: -1 }),
+    Task.find({ group: req.group._id }).populate('claimedBy', 'name').populate('reviewer', 'name').populate('history.actor', 'name').sort({ createdAt: -1 }),
     Task.aggregate([
       { $match: { group: req.group._id, status: 'approved', claimedBy: { $ne: null } } },
       { $group: { _id: '$claimedBy', score: { $sum: '$weight' } } },
@@ -97,7 +97,7 @@ router.post('/:groupId/tasks/:taskId/claim', async (req, res) => {
   const task = await Task.findOneAndUpdate(
     { _id: req.params.taskId, group: req.group._id, status: 'available' },
     { $set: { status: 'claimed', claimedBy: req.userId, proof: null, reviewer: null }, $push: { history: { action: 'claimed', actor: req.userId } } },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
   if (task) return res.json({ task });
   const exists = await Task.exists({ _id: req.params.taskId, group: req.group._id });
@@ -113,7 +113,7 @@ router.post('/:groupId/tasks/:taskId/proof', async (req, res) => {
       $set: { status: 'submitted', proof: { link: input.link, note: input.note } },
       $push: { history: { action: 'proof_submitted', actor: req.userId, proof: { link: input.link, note: input.note } } },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
   if (task) return res.json({ task });
   const existing = await Task.findOne({ _id: req.params.taskId, group: req.group._id });
@@ -142,7 +142,7 @@ router.post('/:groupId/tasks/:taskId/review', async (req, res) => {
         ...(approved ? {} : { reason: input.reason, proof: existing.proof }),
       } },
     },
-    { new: true, runValidators: true },
+    { returnDocument: 'after', runValidators: true },
   );
   if (!task) return res.status(409).json({ error: 'Task changed before the review was saved' });
   return res.json({ task });

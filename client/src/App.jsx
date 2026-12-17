@@ -106,6 +106,7 @@ function GroupTasks({ group, user, onError }) {
             <div className="task-main"><div className="task-title-row"><h4>{task.title}</h4><span className={`weight weight-${task.weight}`}>{task.weight} pt{task.weight > 1 ? 's' : ''}</span></div>
               <div className="task-meta"><span className={`status status-${task.status}`}>{task.status === 'available' ? 'Open' : task.status === 'submitted' ? 'Needs review' : task.status}</span>{task.claimedBy?.name && <span>Claimed by {isClaimant ? 'you' : task.claimedBy.name}</span>}{task.reviewer?.name && <span>Reviewed by {task.reviewer.name}</span>}</div>
               {task.proof && <div className="proof-display">{task.proof.link && <a href={task.proof.link} target="_blank" rel="noreferrer">View submitted proof ↗</a>}{task.proof.note && <p>{task.proof.note}</p>}</div>}
+              {task.history?.length > 0 && <ol className="task-history" aria-label={`History for ${task.title}`}>{task.history.map((entry, index) => <li key={`${entry._id || entry.action}-${index}`}><span>{entry.action.replaceAll('_', ' ')}</span><span>{entry.actor?.name || 'A teammate'}</span><time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>{entry.reason && <p className="rejection-reason">Requested changes: {entry.reason}</p>}</li>)}</ol>}
               {task.status === 'available' && <button className="secondary task-action" disabled={pending} onClick={() => run(task._id, () => call(`/groups/${group._id}/tasks/${task._id}/claim`, { method: 'POST' }))}>{pending ? 'Claiming…' : 'Claim task'} <span>↗</span></button>}
               {task.status === 'claimed' && isClaimant && <form className="proof-form" onSubmit={(event) => submitProof(event, task)}><label>Proof link <input name="link" type="url" maxLength="2048" placeholder="https://…" /></label><label>What did you contribute? <textarea name="note" maxLength="2000" rows="2" placeholder="A short note about your work" /></label><button className="primary" disabled={pending}>{pending ? 'Sending…' : 'Submit for review'} <span>↗</span></button></form>}
               {task.status === 'submitted' && !isClaimant && <div className="review-actions"><button className="approve-button" disabled={pending} onClick={() => review(task, 'approve')}>{pending ? 'Saving…' : 'Approve work'}</button><form onSubmit={(event) => { event.preventDefault(); const reason = new FormData(event.currentTarget).get('reason'); review(task, 'reject', reason); }}><label className="sr-only" htmlFor={`reason-${task._id}`}>Reason for requesting changes</label><input id={`reason-${task._id}`} name="reason" required maxLength="1000" placeholder="Reason for changes" /><button className="reject-button" disabled={pending}>Request changes</button></form></div>}
@@ -122,6 +123,7 @@ function GroupTasks({ group, user, onError }) {
 
 export default function App() {
   const [user, setUser] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [groups, setGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState('');
   const [groupsLoading, setGroupsLoading] = useState(false);
@@ -129,6 +131,18 @@ export default function App() {
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    call('/auth/me').then((data) => {
+      if (mounted) setUser(data.user);
+    }).catch(() => {
+      if (mounted) setUser(null);
+    }).finally(() => {
+      if (mounted) setSessionLoading(false);
+    });
+    return () => { mounted = false; };
+  }, []);
 
   async function refreshGroups() {
     setGroupsLoading(true);
@@ -183,7 +197,7 @@ export default function App() {
 
   return <main className="shell">
     <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">r</span> receipts</a><span className="tagline">Group work, made visible.</span></header>
-    {!user ? <section className="auth-layout">
+    {sessionLoading ? <section className="auth-layout"><div className="card auth-card" role="status">Restoring your session…</div></section> : !user ? <section className="auth-layout">
       <div className="intro"><p className="eyebrow">MAKE EVERY EFFORT COUNT</p><h1>Good work deserves<br /><em>a clear record.</em></h1><p>Bring your project team together and keep everyone’s contribution in view.</p><div className="orbit"><span>plan</span><i>✳</i><span>build</span><span>share</span></div></div>
       <form className="card auth-card" onSubmit={submitAuth}>
         <div className="card-top"><span className="step">01 / ACCOUNT</span><span className="spark">✳</span></div>

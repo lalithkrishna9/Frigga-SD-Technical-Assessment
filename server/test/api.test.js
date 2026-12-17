@@ -60,6 +60,17 @@ test('logs in and logs out with a session cookie', async () => {
   assert.match(logout.headers['set-cookie'][0], /token=;/);
 });
 
+test('restores the current user from a valid session and rejects missing sessions', async () => {
+  const unauthenticated = await request(app).get('/api/auth/me');
+  assert.equal(unauthenticated.status, 401);
+  const session = request.agent(app);
+  await session.post('/api/auth/login').send({ email: 'one@receipts-test.local', password: 'long-password' });
+  const response = await session.get('/api/auth/me');
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.user, { id: response.body.user.id, name: 'Test Student', email: 'one@receipts-test.local' });
+  assert.equal(Object.hasOwn(response.body.user, 'passwordHash'), false);
+});
+
 test('requires authentication to create and join groups', async () => {
   const unauthenticated = await request(app).post('/api/groups').send({ name: 'API test group' });
   assert.equal(unauthenticated.status, 401);
@@ -131,4 +142,10 @@ test('rejection requires a reason, returns the task to claimed, and records hist
   assert.equal(rejected.body.task.status, 'claimed');
   assert.equal(rejected.body.task.proof, null);
   assert.equal(rejected.body.task.history.at(-1).reason, 'API test please add detail');
+  const history = await owner.get(`/api/groups/${groupId}/tasks`);
+  const events = history.body.tasks.find(({ _id }) => _id === taskId).history;
+  assert.deepEqual(events.map(({ action }) => action), ['created', 'claimed', 'proof_submitted', 'rejected']);
+  assert.equal(events.at(-1).actor.name, 'Task Member');
+  assert.equal(events.at(-1).reason, 'API test please add detail');
+  assert.ok(events.every(({ createdAt }) => Number.isFinite(Date.parse(createdAt))));
 });
