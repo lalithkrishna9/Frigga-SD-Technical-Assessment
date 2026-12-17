@@ -1,6 +1,6 @@
 # TaskMaster
 
-**Group work, made visible.**  TaskMaster is a MERN app that tracks who actually did what in a student group project. Teammates create and claim tasks, submit proof, and review each other's work. Only approved work counts towards a member's score.
+**Group work, made visible.** TaskMaster is a MERN app that tracks who actually did what in a student group project. Teammates create and claim tasks, submit proof, and review each other's work. Only approved work counts towards a member's score.
 
 **Live app:** https://frigga-sd-technical-assessment.vercel.app
 
@@ -128,7 +128,7 @@ cd server && npm test                      # API tests (needs MongoDB)
 cd client && npm test && npm run build     # client tests and production build
 ```
 
-API tests use a separate `receipts_test` database and refuse to run against a database without `test` in its name, because they clear data. GitHub Actions runs the tests and build on each push and pull request.
+API tests use a separate `taskmaster_test` database and refuse to run against a database without `test` in its name, because they clear data. GitHub Actions runs the tests and build on each push and pull request.
 
 ## AI development experience: building with Code0
 
