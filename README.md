@@ -10,24 +10,37 @@ Receipts helps student project teams make contributions visible. Teammates creat
 - Review approved points and a task history with actor names, timestamps, and requested changes.
 - Enforce group membership and prevent members from reviewing their own work.
 
-## Tech stack
+## Architecture
 
-- **Client:** React 18 and Vite
-- **Server:** Node.js, Express 5, and Mongoose
-- **Database:** MongoDB
-- **Authentication:** bcryptjs password hashes and JWTs in HTTP-only cookies
-- **Validation:** Zod
+The app has a React single-page client and an Express 5 JSON API backed by MongoDB. The client calls API routes under `/api`; the API uses Mongoose models for users, groups, and tasks. Authentication uses bcryptjs password hashes and a JWT stored in an HTTP-only cookie. Zod validates request data, and Express middleware handles authentication and errors.
+
+```text
+Browser (React + Vite)
+        | JSON requests and HTTP-only session cookie
+        v
+Express API (/api) ---- Mongoose ---- MongoDB
+```
+
+## Screenshots and demo
+
+Screenshots will be added here when available:
+
+- `docs/screenshots/sign-in.png` — sign-in and registration
+- `docs/screenshots/group-dashboard.png` — group tasks, scores, and history
+- `docs/screenshots/task-review.png` — proof review
+
+**Demo video:** [Watch the Receipts demo](#demo-video-link-todo) (link to be added).
 
 ## Requirements
 
 - Node.js and npm
 - MongoDB running locally, or a MongoDB connection URI
 
-The default database is `mongodb://127.0.0.1:27017/receipts`.
+By default, the API connects to `mongodb://127.0.0.1:27017/receipts`.
 
 ## Configuration
 
-The server reads these optional environment variables:
+The API loads environment variables from `server/.env` when present. These settings are supported:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -38,18 +51,37 @@ The server reads these optional environment variables:
 | `NODE_ENV` | `development` | Enables secure cookies in production |
 | `VITE_API_URL` | `http://localhost:4000/api` | Optional client API base URL |
 
-## Run locally
+## Install and run locally
 
-Install dependencies in each package directory, then start the API and client in separate terminals:
+1. Start MongoDB and create `server/.env` if you need to override the defaults. For example:
 
-```sh
-npm --prefix server install
-npm --prefix client install
-npm --prefix server start
-npm --prefix client run dev
-```
+   ```env
+   MONGODB_URI=mongodb://127.0.0.1:27017/receipts
+   JWT_SECRET=replace-with-a-private-development-secret
+   ```
 
-Open the Vite URL shown in the client terminal (normally `http://localhost:5173`). Keep MongoDB running before starting the API.
+2. Install each package's dependencies from the repository root:
+
+   ```sh
+   npm --prefix server install
+   npm --prefix client install
+   ```
+
+3. Start the API in one terminal:
+
+   ```sh
+   npm --prefix server start
+   ```
+
+4. Start the Vite client in another terminal:
+
+   ```sh
+   npm --prefix client run dev
+   ```
+
+5. Open the URL printed by Vite, normally `http://localhost:5173`.
+
+For API development with automatic restarts, use `npm --prefix server run dev` instead of the API start command.
 
 ## API overview
 
@@ -70,23 +102,28 @@ All routes are prefixed with `/api`.
 | `POST` | `/groups/:groupId/tasks/:taskId/proof` | Submit proof for a claimed task |
 | `POST` | `/groups/:groupId/tasks/:taskId/review` | Approve or request changes to submitted work |
 
-Authentication uses the `token` HTTP-only cookie. Send JSON request bodies for create, join, proof, and review actions.
+Send JSON request bodies for create, join, proof, and review actions. The browser sends the `token` HTTP-only cookie for authenticated requests.
+
+## Development with Code0
+
+This project is maintained in Code0. Use the repository's work item and approved plan for scoped changes, make changes on the assigned branch, and record task progress and evidence as you complete each step. Keep README-only documentation work in this file; update implementation files only when a work item calls for code changes.
 
 ## Tests and build
 
-Run the API tests and build the client with:
+Run the API tests and build the client from the repository root:
 
 ```sh
 npm --prefix server test
 npm --prefix client run build
 ```
 
-The API tests connect to the MongoDB URI configured for the server and clean up their `API test` fixtures.
+The API tests use the configured MongoDB URI and clean up their `API test` fixtures.
 
-## TODOs
+## Known limitations
 
-- Add password reset and email verification.
-- Add group and task editing and deletion.
-- Add pagination and filtering for long task histories.
-- Add browser-level end-to-end tests.
-- Add deployment guidance and production database operations.
+- Password reset and email verification are not implemented.
+- Groups and tasks cannot currently be edited or deleted.
+- Task history has no pagination or filtering.
+- Browser-level end-to-end tests are not included.
+- Production deployment and database operations are not documented yet.
+- The screenshot files and demo video link above are placeholders until assets are supplied.

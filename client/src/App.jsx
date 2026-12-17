@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+const API = import.meta.env.PROD
+  ? '/api'
+  : import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
 
 async function call(path, options = {}) {
   const response = await fetch(`${API}${path}`, {

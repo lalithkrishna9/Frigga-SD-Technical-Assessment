@@ -10,6 +10,13 @@ import Task from '../src/models/Task.js';
 
 const agent = request.agent(app);
 
+test('serves the health route with the /api prefix and trusts one proxy hop', async () => {
+  const response = await request(app).get('/api/health');
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, { status: 'ok' });
+  assert.equal(app.get('trust proxy'), 1);
+});
+
 before(async () => {
   await mongoose.connect(config.mongoUri);
   await Promise.all([Task.deleteMany({ title: /^API test / }), User.deleteMany({ email: /@receipts-test\.local$/ }), Group.deleteMany({ name: /^API test / })]);
